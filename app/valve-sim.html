@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c5c66">
+<title>Nada · Virtual valve</title>
+<style>
+:root{--teal:#0c5c66;--mute:#567075;--soft:#e3f1f2;--ink:#0f2a30;--line:#d6e4e5;--clayS:0 6px 18px rgba(12,92,102,.12),inset 0 1px 0 rgba(255,255,255,.8)}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;color:var(--ink);background:linear-gradient(180deg,#eef8f8,#f7fbfb);min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:18px 0 6px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.card{background:rgba(255,255,255,.9);border-radius:22px;padding:16px;margin-top:14px;box-shadow:var(--clayS)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:999px;background:var(--teal);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--teal)}.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row .btn{flex:1 1 auto}
+input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font:700 24px ui-monospace,Menlo,monospace;letter-spacing:5px;text-align:center;text-transform:uppercase}
+.lang{border:0;background:var(--soft);color:var(--teal);border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.st{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:13px;background:#eef3f3;color:var(--mute)}.st.open{background:#d9f0fb;color:var(--teal)}.st.on{background:#dff5ea;color:#11603f}.st.err{background:#fde7e7;color:#a12c2c}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.grid div{background:#f3f9f9;border-radius:14px;padding:8px 10px}.grid b{display:block;font-size:20px;color:var(--teal)}.grid span{font-size:12px;color:var(--mute)}
+svg{display:block;width:100%;height:auto}
+.drop{animation:fall 0.9s linear infinite;opacity:0}
+.open .drop{opacity:1}
+@keyframes fall{0%{transform:translateY(0)}100%{transform:translateY(46px)}}
+.handle{transition:transform .5s ease;transform-origin:150px 62px}.open .handle{transform:rotate(90deg)}
+.log{font-size:12.5px;color:var(--mute);max-height:170px;overflow:auto;white-space:pre-wrap;background:#f3f9f9;border-radius:12px;padding:8px 10px;margin-top:8px;font-family:ui-monospace,Menlo,monospace}
+.seg{display:flex;background:var(--soft);border-radius:999px;padding:4px;margin-top:10px}.seg button{flex:1;border:0;background:none;border-radius:999px;min-height:38px;font:inherit;font-size:14px;color:var(--teal);cursor:pointer}.seg button.on{background:#fff;font-weight:700;box-shadow:var(--clayS)}
+[dir=rtl] .log{direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="tTitle"></h1><button class="lang" id="lang" type="button"></button></header>
+  <p class="mute small" id="tLede"></p>
+
+  <section class="card" id="pairBox" hidden>
+    <b id="tPairH"></b>
+    <p class="mute small" id="tPairHow"></p>
+    <input id="code" maxlength="6" autocomplete="off" aria-label="Pairing code">
+    <div class="row"><button class="btn" id="pairBtn" type="button"></button></div>
+  </section>
+
+  <section class="card" id="valveBox" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="vName"></b><span class="st" id="vSt"></span></div>
+    <div id="pipe" style="margin-top:10px">
+      <svg viewBox="0 0 300 140" role="img" aria-label="Valve">
+        <rect x="0" y="52" width="300" height="20" rx="6" fill="#cfe3e5"/>
+        <rect x="132" y="40" width="36" height="44" rx="8" fill="#0c5c66"/>
+        <g class="handle"><rect x="120" y="56" width="60" height="12" rx="6" fill="#f2a93b"/></g>
+        <circle cx="150" cy="62" r="7" fill="#fff"/>
+        <g fill="#2aa7b8">
+          <path class="drop" d="M230 74c0 0-6 8-6 12a6 6 0 0 0 12 0c0-4-6-12-6-12z"/>
+          <path class="drop" style="animation-delay:.3s" d="M255 74c0 0-6 8-6 12a6 6 0 0 0 12 0c0-4-6-12-6-12z"/>
+          <path class="drop" style="animation-delay:.6s" d="M280 74c0 0-6 8-6 12a6 6 0 0 0 12 0c0-4-6-12-6-12z"/>
+        </g>
+        <text x="8" y="44" font-size="12" fill="#567075" id="svgL">well</text>
+        <text x="292" y="44" font-size="12" fill="#567075" text-anchor="end" id="svgR">drip line</text>
+      </svg>
+    </div>
+    <div class="grid">
+      <div><b id="gLeft">–</b><span id="tLeft"></span></div>
+      <div><b id="gLitres">0</b><span id="tLitres"></span></div>
+      <div><b id="gPlanMin">–</b><span id="tPlanMin"></span></div>
+      <div><b id="gPlanL">–</b><span id="tPlanL"></span></div>
+    </div>
+    <p class="small" id="planWhy"></p>
+    <div class="seg" id="speed"><button type="button" data-s="demo" class="on"></button><button type="button" data-s="real"></button></div>
+    <div class="row"><button class="btn" id="runNow" type="button"></button><button class="btn ghost" id="stopNow" type="button"></button></div>
+    <h2 id="tProb"></h2>
+    <div class="row" style="margin-top:4px"><button class="btn ghost" type="button" data-p="burst" id="pBurst"></button><button class="btn ghost" type="button" data-p="blockage" id="pBlock"></button><button class="btn ghost" type="button" data-p="lineleak" id="pLine"></button><button class="btn ghost" type="button" data-p="leak" id="pLeak"></button><button class="btn ghost" type="button" data-p="nowater" id="pNo"></button></div>
+    <h2 id="tLog"></h2>
+    <div class="log" id="log"></div>
+    <div class="row"><button class="btn ghost" id="unpair" type="button"></button></div>
+  </section>
+  <p class="mute small" id="tFoot"></p>
+</main>
+<script>
+(function(){
+'use strict';
+const DB={url:'https://axypqnmwwcwmalmrjzfu.supabase.co/rest/v1',key:'sb_publishable_EwitmgqNIAd0hPvciL8D1A_qbK9TgmA'};
+const FW='virtual-2.0';
+const T={
+ en:{title:'Nada virtual valve',lede:'This page behaves exactly like the Nada ESP32 valve box. Nada\'s server works out today\'s watering from the weather and sends the command at the start time; the valve opens, counts the litres and closes by itself.',
+   pairH:'Pair this valve',pairHow:'In Nada, go to Water → Watering → Automatic drip valve, tap "Automate this plot" and type the 6-letter code here.',pair:'Pair',paired:'Paired',bad:'Code not found or expired.',
+   closed:'Closed',open:'Watering 💧',offline:'No connection',left:'minutes left',litres:'litres this run',planMin:'minutes today',planL:'litres today',
+   why:h=>`Today\'s plan comes from Nada\'s server. Automatic watering starts at ${h}:00, or tap "Water today\'s plan now" in the app.`,noplan:'Waiting for today\'s plan from Nada (within 5 minutes).',done:'Today\'s automatic watering is done.',skip:'Skipped today in the app.',off:'Automatic is off in the app.',
+   demo:'Demo speed (1 min = 1 s)',prob:'Simulate a problem (for the demo)',pBurst:'💥 Burst pipe',pBlock:'🧱 Blockage',pLeak:'💧 Leak while closed',pLine:'💧 Leak in drip line',pNo:'🚫 No water',l_alert:k=>`Problem found: ${k}. Sent to Nada.`,l_burst:'Burst: valve closed at once.',real:'Real time',run:'Open 10 min (test)',stop:'Close valve',log:'What the valve did',unpair:'Unpair',lang:'العربية',
+   foot:'Virtual device for demos and testing. The real box is an ESP32 with a relay, a 12 V solenoid valve and a flow meter, controlled by Nada\'s server in exactly the same way.',
+   l_pair:'Paired as',l_cmdOpen:m=>`App command: open for ${m} min`,l_cmdClose:'App command: close',l_start:(m,l,s)=>`Valve OPEN for ${m} min (${l} L, ${s})`,l_stop:(m,l)=>`Valve CLOSED after ${m} min, ${l} L`,l_sent:s=>`Reported to Nada. Saved ${s} L vs usual watering.`,l_err:'No connection, will retry',l_plan:(m,l)=>`Nada\'s plan for today: ${m} min, ${l} L`,auto:'automatic',manual:'manual',well:'well',line:'drip line'},
+ ar:{title:'صمام ندى الافتراضي',lede:'تتصرف هذه الصفحة تماماً مثل صندوق صمام ندى (ESP32). يحسب خادم ندى ري اليوم من الطقس ويرسل الأمر في وقت البدء، فيفتح الصمام ويعدّ اللترات ويُغلق وحده.',
+   pairH:'اربط هذا الصمام',pairHow:'في ندى: الماء ← الري ← صمام تنقيط تلقائي، اضغط «اجعل هذه القطعة تلقائية» واكتب الرمز المكوّن من ٦ أحرف هنا.',pair:'اربط',paired:'تم الربط',bad:'الرمز غير صحيح أو انتهت صلاحيته.',
+   closed:'مغلق',open:'يسقي 💧',offline:'لا اتصال',left:'دقيقة متبقية',litres:'لتر في هذه المرة',planMin:'دقيقة اليوم',planL:'لتر اليوم',
+   why:h=>`خطة اليوم من خادم ندى. يبدأ الري التلقائي الساعة ${h}:00، أو اضغط «اسقِ خطة اليوم الآن» في التطبيق.`,noplan:'بانتظار خطة اليوم من ندى (خلال ٥ دقائق).',done:'انتهى الري التلقائي لليوم.',skip:'تم تخطّي اليوم من التطبيق.',off:'الري التلقائي متوقف من التطبيق.',
+   demo:'سرعة العرض (الدقيقة = ثانية)',prob:'محاكاة مشكلة (للعرض)',pBurst:'💥 انفجار أنبوب',pBlock:'🧱 انسداد',pLeak:'💧 تسرّب والصمام مغلق',pLine:'💧 تسرّب في خط التنقيط',pNo:'🚫 لا يوجد ماء',l_alert:k=>`اكتُشفت مشكلة: ${k}. أُرسلت إلى ندى.`,l_burst:'انفجار: أُغلق الصمام فوراً.',real:'الوقت الحقيقي',run:'افتح ١٠ دقائق (تجربة)',stop:'أغلق الصمام',log:'ماذا فعل الصمام',unpair:'ألغِ الربط',lang:'English',
+   foot:'جهاز افتراضي للعرض والتجربة. الصندوق الحقيقي يشغّل المنطق نفسه على ESP32 مع مرحّل وصمام كهربائي 12 فولت وعدّاد تدفق اختياري.',
+   l_pair:'تم الربط باسم',l_cmdOpen:m=>`أمر من التطبيق: افتح ${m} دقيقة`,l_cmdClose:'أمر من التطبيق: أغلق',l_start:(m,l,s)=>`فُتح الصمام ${m} دقيقة (${l} لتر، ${s})`,l_stop:(m,l)=>`أُغلق الصمام بعد ${m} دقيقة، ${l} لتر`,l_sent:s=>`أُرسل إلى ندى. التوفير ${s} لتر مقارنة بالري المعتاد.`,l_err:'لا اتصال، سيعيد المحاولة',l_plan:(m,l)=>`خطة ندى لليوم: ${m} دقيقة، ${l} لتر`,auto:'تلقائي',manual:'يدوي',well:'البئر',line:'خط التنقيط'}
+};
+const $=id=>document.getElementById(id);
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let lang=ls.get('nada_lang','ar')==='en'?'en':'ar';
+const t=k=>T[lang][k];
+const S={key:ls.get('nada_vsim_key',null),name:ls.get('nada_vsim_name',''),cfg:null,state:'closed',run:null,speed:'demo',plan:null,lastAuto:ls.get('nada_vsim_last',null),online:false};
+const fmt=(n,d=0)=>new Intl.NumberFormat(lang==='ar'?'ar-AE':'en-AE',{maximumFractionDigits:d}).format(n);
+
+async function rpc(fn,args){const r=await fetch(`${DB.url}/rpc/${fn}`,{method:'POST',headers:{apikey:DB.key,'Content-Type':'application/json'},body:JSON.stringify(args)});const tx=await r.text();if(!r.ok)throw new Error(tx||('HTTP '+r.status));return tx?JSON.parse(tx):null}
+
+function log(msg){const l=$('log');const d=new Date();l.textContent=`${d.toLocaleTimeString('en-GB')}  ${msg}\n`+l.textContent}
+function today(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai'}).format(new Date())}
+function dubaiHour(){return +new Intl.DateTimeFormat('en-GB',{hour:'numeric',hourCycle:'h23',timeZone:'Asia/Dubai'}).format(new Date())}
+
+async function sync(){
+  if(!S.key)return;
+  try{
+    const c=await rpc('nada_dev_sync',{p_key:S.key,p_state:S.state,p_fw:FW,p_plan_min:null,p_plan_l:null});
+    S.cfg=c;S.online=true;S.name=c.name;ls.set('nada_vsim_name',c.name);
+    const np=c.plan_day&&c.plan_min!=null?{day:c.plan_day,minutes:+c.plan_min,litres:+c.plan_l}:null;
+    if(np&&(!S.plan||S.plan.day!==np.day||S.plan.minutes!==np.minutes)){S.plan=np;log(t('l_plan')(fmt(np.minutes,1),fmt(np.litres)))}
+    if(c.cmd==='open'){log(c.cmd_src==='auto'?t('l_start')(fmt(c.cmd_min),fmt(c.cmd_litres||0),t('auto')):t('l_cmdOpen')(c.cmd_min));startRun(c.cmd_min,c.cmd_litres,c.cmd_src||'manual',true)}
+    else if(c.cmd==='close'){log(t('l_cmdClose'));stopRun()}
+  }catch(e){
+    S.online=false;if(String(e.message).includes('unknown device')){unpair();return}log(t('l_err'));
+  }
+  render();
+}
+const REAL_FLOW=45; // the virtual drip line's real flow (L/min); Nada learns it from the first run report
+function startRun(minutes,litres,src,quiet){
+  if(S.run)stopRun(true);
+  const flow=REAL_FLOW,target=litres>0?+litres:minutes*flow;
+  S.run={src,minutes:Math.min(minutes,target/flow+0.01),flow,t0:performance.now(),litres:0,elapsed:0,planned:target};
+  S.state='open';if(!quiet)log(t('l_start')(fmt(minutes,1),fmt(target),t(src==='auto'?'auto':'manual')));
+  setTimeout(sync,50);tick();
+}
+function tick(){
+  if(!S.run)return;
+  const r=S.run,secPerMin=S.speed==='demo'?1:60;
+  r.elapsed=(performance.now()-r.t0)/1000/secPerMin; // simulated minutes
+  r.litres=Math.min(r.elapsed*r.flow,r.planned);       // a flow meter would measure this
+  if(r.elapsed>=r.minutes||r.litres>=r.planned){stopRun();return}
+  render();requestAnimationFrame(()=>setTimeout(tick,200));
+}
+async function stopRun(silent){
+  const r=S.run;if(!r)return;S.run=null;S.state='closed';
+  const m=Math.min(r.elapsed,r.minutes);
+  log(t('l_stop')(fmt(m,1),fmt(r.litres)));render();
+  if(silent)return;
+  try{const j=await rpc('nada_dev_run',{p_key:S.key,p_minutes:Math.round(m*10)/10,p_litres:Math.round(r.litres),p_planned_l:Math.round(r.planned),p_source:r.src});log(t('l_sent')(fmt(Math.round(j.saved_l||0))))}catch(e){log(t('l_err'))}
+  sync();
+}
+function unpair(){S.key=null;S.cfg=null;S.plan=null;ls.set('nada_vsim_key',null);render()}
+
+function render(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  $('tTitle').textContent=t('title');$('tLede').textContent=t('lede');$('lang').textContent=t('lang');
+  $('tPairH').textContent=t('pairH');$('tPairHow').textContent=t('pairHow');$('pairBtn').textContent=t('pair');
+  $('tLeft').textContent=t('left');$('tLitres').textContent=t('litres');$('tPlanMin').textContent=t('planMin');$('tPlanL').textContent=t('planL');
+  $('runNow').textContent=t('run');$('tProb').textContent=t('prob');$('pBurst').textContent=t('pBurst');$('pBlock').textContent=t('pBlock');$('pLeak').textContent=t('pLeak');$('pLine').textContent=t('pLine');$('pNo').textContent=t('pNo');$('stopNow').textContent=t('stop');$('tLog').textContent=t('log');$('unpair').textContent=t('unpair');$('tFoot').textContent=t('foot');
+  $('svgL').textContent=t('well');$('svgR').textContent=t('line');
+  document.querySelectorAll('#speed button').forEach(b=>{b.textContent=t(b.dataset.s);b.classList.toggle('on',b.dataset.s===S.speed)});
+  $('pairBox').hidden=!!S.key;$('valveBox').hidden=!S.key;if(!S.key)return;
+  $('vName').textContent=S.name||'Nada valve';
+  const st=$('vSt');st.className='st '+(!S.online?'err':S.state==='open'?'open':'on');st.textContent=!S.online?t('offline'):S.state==='open'?t('open'):t('closed');
+  $('pipe').className=S.state==='open'?'open':'';
+  const r=S.run;$('gLeft').textContent=r?fmt(Math.max(0,r.minutes-r.elapsed),1):'–';$('gLitres').textContent=r?fmt(r.litres):'0';
+  const p=S.plan;$('gPlanMin').textContent=p?fmt(p.minutes,1):'–';$('gPlanL').textContent=p?fmt(p.litres):'–';
+  $('planWhy').textContent=!S.cfg||S.run?'':S.cfg.mode==='off'?t('off'):S.cfg.skip_today?t('skip'):!p?t('noplan'):S.cfg.auto_done?t('done'):t('why')(S.cfg.start_hour);
+  $('stopNow').disabled=!r;
+}
+$('lang').onclick=()=>{lang=lang==='ar'?'en':'ar';ls.set('nada_lang',lang);render()};
+document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{S.speed=b.dataset.s;render()});
+$('pairBtn').onclick=async()=>{
+  const code=$('code').value.trim().toUpperCase();if(code.length<6){$('code').focus();return}
+  $('pairBtn').disabled=true;
+  try{const j=await rpc('nada_dev_pair',{p_code:code});S.key=j.key;S.name=j.name;ls.set('nada_vsim_key',j.key);ls.set('nada_vsim_name',j.name);$('log').textContent='';log(`${t('l_pair')} ${j.name}`);await sync()}
+  catch(e){alertBox(t('bad'))}
+  $('pairBtn').disabled=false;
+};
+function alertBox(m){$('tPairHow').textContent=m;$('tPairHow').style.color='#a12c2c';setTimeout(()=>{$('tPairHow').style.color='';render()},3500)}
+$('runNow').onclick=()=>startRun(10,0,'manual');
+$('stopNow').onclick=()=>stopRun();
+$('unpair').onclick=unpair;
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{
+  const k=b.dataset.p,flow=REAL_FLOW,v=k==='burst'?flow*1.8:k==='blockage'?flow*0.4:k==='lineleak'?flow*0.3:k==='leak'?3:0;
+  if((k==='burst'||k==='nowater')&&S.run){log(t('l_burst'));stopRun()}
+  try{await rpc('nada_dev_alert',{p_key:S.key,p_kind:k,p_value:Math.round(v*10)/10});log(t('l_alert')(t(k==='burst'?'pBurst':k==='blockage'?'pBlock':k==='lineleak'?'pLine':k==='leak'?'pLeak':'pNo')))}catch(e){log(t('l_err'))}
+});
+render();sync();setInterval(sync,S.key?5000:5000);
+})();
+</script>
+</body>
+</html>
