@@ -1106,3 +1106,4 @@ create or replace function nada_dev_list(p_token uuid) returns json language sql
     from devices d where d.owner=nada_pid(p_token)) x $function$;
 -- 14. Exact start times: devices.start_min (0-59); nada_valves_dispatch compares minutes; nada-valves cron runs every minute;
 --     nada_dev_update takes start_min and re-arms today if the new time is still ahead; nada_dev_run allows 100 runs/day (applied live)
+-- 15. nada_dev_alert repeats the same alert after 3 min (20 s in demo mode) instead of 30 min (applied live)
