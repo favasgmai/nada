@@ -1104,3 +1104,5 @@ create or replace function nada_dev_list(p_token uuid) returns json language sql
       (select json_agg(json_build_object('id',a.id,'at',a.created_at,'kind',a.kind,'value',a.value) order by a.created_at desc)
          from device_alerts a where a.device=d.id and not a.seen and a.created_at>now()-interval '2 days') alerts
     from devices d where d.owner=nada_pid(p_token)) x $function$;
+-- 14. Exact start times: devices.start_min (0-59); nada_valves_dispatch compares minutes; nada-valves cron runs every minute;
+--     nada_dev_update takes start_min and re-arms today if the new time is still ahead; nada_dev_run allows 100 runs/day (applied live)
