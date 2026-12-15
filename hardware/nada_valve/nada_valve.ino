@@ -58,7 +58,7 @@ const bool  HAS_FLOW_METER = true;
 const float PULSES_PER_LITRE = 450.0;   // YF-S201 = about 450
 const char* SUPA_URL = "https://axypqnmwwcwmalmrjzfu.supabase.co/rest/v1";
 const char* SUPA_KEY = "sb_publishable_EwitmgqNIAd0hPvciL8D1A_qbK9TgmA"; // public key, same as the app
-const char* FW = "esp32-2.9";
+const char* FW = "esp32-3.0";
 const uint32_t SYNC_MS = 5000UL;                // how often to ask Nada for commands
 const uint32_t OFFLINE_FALLBACK_MS = 2UL * 3600UL * 1000UL;
 const uint32_t MAX_RUN_MS = 180UL * 60UL * 1000UL;
@@ -154,6 +154,13 @@ void stopRun() {
 void sync() {
   JsonDocument b, o;
   b["p_key"] = devKey; b["p_state"] = run.on ? "open" : "closed"; b["p_fw"] = FW; b["p_plan_min"] = nullptr; b["p_plan_l"] = nullptr;
+  static uint32_t lvP = 0, lvT = 0;                    // live flow: litres so far and L/min since the last check-in
+  if (run.on && HAS_FLOW_METER) {
+    uint32_t p = pulses, t = millis();
+    float lpm = (lvT && t > lvT && p >= lvP) ? (p - lvP) / PULSES_PER_LITRE / ((t - lvT) / 60000.0f) : 0;
+    b["p_live_l"] = round(runLitres() * 100) / 100.0; b["p_live_lpm"] = round(lpm * 10) / 10.0;
+    lvP = p; lvT = t;
+  } else { lvP = 0; lvT = 0; }
   if (!rpc("nada_dev_sync", b, o)) return;
   lastServerOk = millis();
   cfg.mode = o["mode"] | "auto"; cfg.startHour = o["start_hour"] | 5; cfg.skipToday = o["skip_today"] | false;

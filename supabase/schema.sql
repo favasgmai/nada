@@ -1060,3 +1060,46 @@ begin
     i := i + 1;
   end loop;
 end $function$;
+-- 12. Live flow while the valve is open
+alter table devices add column if not exists live_l numeric, add column if not exists live_lpm numeric, add column if not exists live_at timestamptz;
+drop function if exists nada_dev_sync(uuid,text,text,numeric,numeric);
+create or replace function nada_dev_sync(p_key uuid, p_state text, p_fw text, p_plan_min numeric, p_plan_l numeric, p_live_l numeric default null, p_live_lpm numeric default null)
+returns json language plpgsql security definer set search_path=public as $$
+declare d devices; today date := (now() at time zone 'Asia/Dubai')::date; c text; cm int; cl numeric; cs text; ttl interval;
+begin
+  select * into d from devices where key=p_key for update;
+  if d.id is null then raise exception 'unknown device'; end if;
+  ttl := case when d.cmd_src='auto' then interval '3 hours' else interval '10 minutes' end;
+  if d.cmd is not null and d.cmd_at > now() - ttl then
+    c := d.cmd; cm := d.cmd_min; cl := d.cmd_litres; cs := coalesce(d.cmd_src,'manual');
+  end if;
+  update devices set last_seen=now(), state=coalesce(nullif(p_state,''),state), fw=left(coalesce(p_fw,fw),20),
+    live_l=case when p_state='open' then p_live_l end, live_lpm=case when p_state='open' then p_live_lpm end,
+    live_at=case when p_state='open' then now() end,
+    cmd=null, cmd_min=null, cmd_at=null, cmd_litres=null, cmd_src=null where id=d.id;
+  return json_build_object('name',d.name,'lat',d.lat,'lon',d.lon,'crop',d.crop,'qty',d.qty,'method',d.method,
+    'flow_lpm',d.flow_lpm,'flow_measured',d.flow_measured,'usual_min',d.usual_min,'start_hour',d.start_hour,'ec',d.ec,'mode',d.mode,
+    'skip_today',coalesce(d.skip_date=today,false),
+    'plan_day',d.plan_day,'plan_min',d.plan_min,'plan_l',d.plan_l,'auto_done',coalesce(d.auto_day=today,false),
+    'demo',d.demo,'cmd',c,'cmd_min',cm,'cmd_litres',cl,'cmd_src',cs,'server_time',now());
+end $$;
+grant execute on function nada_dev_sync(uuid,text,text,numeric,numeric,numeric,numeric) to anon, authenticated;
+create or replace function nada_dev_list(p_token uuid) returns json language sql stable security definer set search_path to 'public' as $function$
+  select coalesce(json_agg(x order by x.created_at),'[]'::json) from (
+    select d.id,d.created_at,d.name,d.crop,d.qty,d.method,d.flow_lpm,d.flow_measured,d.usual_min,d.start_hour,d.ec,d.mode,
+      coalesce(d.skip_date=(now() at time zone 'Asia/Dubai')::date,false) as skip_today, d.cmd,d.cmd_min,d.state,d.last_seen,d.fw,d.demo,
+      case when d.state='open' and d.live_at>now()-interval '30 seconds' then d.live_l end live_l,
+      case when d.state='open' and d.live_at>now()-interval '30 seconds' then d.live_lpm end live_lpm,
+      case when d.plan_day=(now() at time zone 'Asia/Dubai')::date then d.plan_min end plan_min,
+      case when d.plan_day=(now() at time zone 'Asia/Dubai')::date then d.plan_l end plan_l,
+      case when d.plan_day=(now() at time zone 'Asia/Dubai')::date then d.plan_et0 end plan_et0,
+      case when d.plan_day=(now() at time zone 'Asia/Dubai')::date then d.plan_rain end plan_rain,
+      coalesce(d.auto_day=(now() at time zone 'Asia/Dubai')::date,false) as auto_done, d.auto_note,
+      case when d.last_seen is null then d.pair_code end pair_code,
+      (select coalesce(sum(saved_l),0) from device_runs r where r.device=d.id) saved_total,
+      (select coalesce(sum(litres),0) from device_runs r where r.device=d.id) used_total,
+      (select json_agg(json_build_object('at',r.created_at,'min',r.minutes,'l',r.litres,'saved',r.saved_l,'src',r.source) order by r.created_at desc)
+         from (select * from device_runs r2 where r2.device=d.id order by created_at desc limit 5) r) runs,
+      (select json_agg(json_build_object('id',a.id,'at',a.created_at,'kind',a.kind,'value',a.value) order by a.created_at desc)
+         from device_alerts a where a.device=d.id and not a.seen and a.created_at>now()-interval '2 days') alerts
+    from devices d where d.owner=nada_pid(p_token)) x $function$;
