@@ -2156,7 +2156,7 @@ async function vLoad(){if(!gp.tok){vRender();return}try{vv.list=await rpc('nada_
 function vRender(){
   const box=$('vList');if(!box)return;box.textContent='';
   for(const d of vv.list){
-    const w=mk('div','vDev'),hd=mk('div','vHead'),on=d.last_seen&&Date.now()-new Date(d.last_seen)<3*60000;
+    const w=mk('div','vDev'),hd=mk('div','vHead'),on=d.last_seen&&Date.now()-new Date(d.last_seen)<45000;
     const stt=!d.last_seen?['vWait','wait']:d.state==='open'&&on?['vRun','run']:on?['vOnline','on']:['vOffline',''];
     hd.append(mk('b',null,d.name||t('vTitle')),mk('span','vSt '+stt[1],t(stt[0])));w.appendChild(hd);
     if(!d.last_seen&&d.pair_code){w.append(mk('div','mute small',t('vPairH')),mk('div','vCode',d.pair_code),mk('p','mute small',t('vPairSteps')))}
@@ -2294,7 +2294,7 @@ function renderDash(){
     const d=valveFor(p),r=mk('div','dPlot'),tx=mk('div');r.onclick=()=>{farm=p;showTab('water');showWView('irr');try{renderWaterView()}catch(e){}};
     tx.appendChild(mk('b',null,plotName(p)+(farmName(p)&&plots.length>1?' · '+farmName(p):'')));
     if(d){
-      const on=d.last_seen&&Date.now()-new Date(d.last_seen)<15*60000;
+      const on=d.last_seen&&Date.now()-new Date(d.last_seen)<45000;
       const st=!d.last_seen?t('vWait'):d.state==='open'&&on?t('vRun'):on?t('vOnline'):t('vOffline');
       tx.appendChild(mk('div','dBig',d.mode==='off'?(d.state==='open'&&on?t('dManOn'):t('dManOff')):d.skip_today?t('vSkip'):d.plan_min!=null?(d.plan_min<=0?t('vNoNeed'):vPlanTx(d)):t('vTodayWait')));
       tx.appendChild(mk('small',null,`⚙️ ${t('dValve')} · ${st}${d.mode!=='off'&&d.auto_done&&d.auto_note?' · ✓ '+(d.auto_note==='No watering needed today'?t('vNoNeed'):t('vDoneAuto')):''}`));
