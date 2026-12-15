@@ -1060,7 +1060,7 @@ begin
     i := i + 1;
   end loop;
 end $function$;
--- 13. Manual on stops at today's planned litres: nada_dev_cmd 'on' sets cmd_litres=plan_l (applied live)
+-- 13. Manual on stops at today's planned litres; safety time = 1.5 x plan time (5 min to 3 h), 60 min with no plan (applied live)
 -- 12. Live flow while the valve is open
 alter table devices add column if not exists live_l numeric, add column if not exists live_lpm numeric, add column if not exists live_at timestamptz;
 drop function if exists nada_dev_sync(uuid,text,text,numeric,numeric);
