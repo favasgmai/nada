@@ -41,7 +41,7 @@ Farms without Wi-Fi coverage at the valve can use a 4G pocket router. After one 
                                                   GND ─► ESP32 GND ─► Relay GND
 
 ESP32 GPIO26 ──► Relay IN          (relay VCC ─► 5 V)      ESP32-S3: GPIO6
-ESP32 GPIO27 ◄── 10k ◄── Flow meter signal (yellow); 20k from GPIO27 to GND   ESP32-S3: GPIO5
+ESP32 GPIO27 ◄── 10k ◄── Flow meter signal (yellow); 20k from GPIO27 to GND   ESP32-S3: GPIO7
                   Flow meter red ─► 5 V, black ─► GND
 ESP32 GPIO2  = on-board LED (on = watering, blinking = setting up / offline)   ESP32-S3: the RGB LED
 ESP32 GPIO0  = BOOT button (press = open 10 min or close, hold 3 s and let go = change Wi-Fi, pairing kept; hold 10 s = reset Wi-Fi and pairing)

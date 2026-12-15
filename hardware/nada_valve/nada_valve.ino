@@ -40,7 +40,7 @@
 // ESP32-S3 DevKitC (for example ESP32-S3-N16R8): GPIO26-37 are used by the memory chips, so other pins are used.
 #define RELAY_PIN 6           // relay input (pin marked 6)
 #define RELAY_ON  HIGH        // HIGH with the BC547 transistor (pin 6 HIGH = transistor pulls relay IN to GND = on)
-#define FLOW_PIN  5           // flow meter signal (yellow wire, through the 10k/20k divider), pin marked 5
+#define FLOW_PIN  7           // flow meter signal (yellow wire, through the 10k/20k divider), pin marked 7
 #ifdef RGB_BUILTIN
 #define LED_PIN   RGB_BUILTIN // the board's colour LED (on = watering, blinking = setting up / offline)
 #else
@@ -58,7 +58,7 @@ const bool  HAS_FLOW_METER = true;
 const float PULSES_PER_LITRE = 450.0;   // YF-S201 = about 450
 const char* SUPA_URL = "https://axypqnmwwcwmalmrjzfu.supabase.co/rest/v1";
 const char* SUPA_KEY = "sb_publishable_EwitmgqNIAd0hPvciL8D1A_qbK9TgmA"; // public key, same as the app
-const char* FW = "esp32-2.8";
+const char* FW = "esp32-2.9";
 const uint32_t SYNC_MS = 5000UL;                // how often to ask Nada for commands
 const uint32_t OFFLINE_FALLBACK_MS = 2UL * 3600UL * 1000UL;
 const uint32_t MAX_RUN_MS = 180UL * 60UL * 1000UL;
