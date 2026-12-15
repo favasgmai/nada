@@ -2247,7 +2247,7 @@ async function pushEnable(){
 }
 $('pushBtn').addEventListener('click',pushEnable);
 function vPlanTx(d){const l=fmt(Math.round(d.plan_l||0)),h=vHourLbl(d.start_hour,d.start_min);if(d.flow_measured)return t('vToday')(dur(d.plan_min),l,h);if(+d.flow_lpm===10)return t('vTodayL')(l,h);return t('vTodayL')(l,h)+' '+t('vEst')(dur(d.plan_min))}
-async function vCmd(d,cmd,min){
+async function vCmd(d,cmd,min){vv.fastUntil=Date.now()+90000;
   try{await rpc('nada_dev_cmd',{p_token:await gpPlayer(),p_id:d.id,p_cmd:cmd,p_min:min||null});if(cmd==='open'||cmd==='on'||cmd==='close'||cmd==='water')toast(t('vSent'));
     if(cmd==='open'||cmd==='on'||cmd==='water')d.state='open';else if(cmd==='off'||cmd==='auto')d.mode=cmd;else if(cmd==='close')d.state='closed';vLoad()}
   catch(e){toast(/plan/.test(e.message)?t('vNoPlan'):/Already/.test(e.message)?t('vDoneAuto'):t('gpOff'))}
@@ -2272,7 +2272,7 @@ $('vSave').addEventListener('click',async()=>{
   catch(e){toast(t('gpOff'))}
   btn.disabled=false;
 });
-function vPoll(){clearInterval(vv.timer);vv.timer=setInterval(()=>{vv.tk=(vv.tk||0)+1;const run=vv.list.some(d=>d.state==='open');if((run||vv.tk%3===0)&&document.visibilityState==='visible'&&vv.list.length&&($('today').classList.contains('on')||$('water').classList.contains('on')))vLoad()},3500)}
+function vPoll(){clearInterval(vv.timer);vv.timer=setInterval(()=>{vv.tk=(vv.tk||0)+1;const run=vv.list.some(d=>d.state==='open')||Date.now()<(vv.fastUntil||0);if((run||vv.tk%3===0)&&document.visibilityState==='visible'&&vv.list.length&&($('today').classList.contains('on')||$('water').classList.contains('on')))vLoad()},3500)}
 
 /* ---------------- farmer layout: Today dashboard, Waste tab, My farm ---------------- */
 const vmap=store.get('nada_vmap',{});
