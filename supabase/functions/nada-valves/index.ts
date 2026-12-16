@@ -14,13 +14,13 @@ const CROPS: Record<string, { kc: number; per: number; maxEce: number }> = {
 const EFF: Record<string, number> = { drip: .9, sprinkler: .7, hose: .5 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
-type Dev = { id: string; lat: number; lon: number; crop: string; qty: number; method: string; flow_lpm: number; ec: number | null; age_f: number | null };
+type Dev = { id: string; lat: number; lon: number; crop: string; qty: number; method: string; flow_lpm: number; ec: number | null; age_f: number | null; extra_p?: number | null };
 
 export function plan(d: Dev, et0: number, rain: number) {
   const c = CROPS[d.crop] || CROPS.palm;
   const mm = Math.max(0, et0 * c.kc - 0.8 * rain);
   const lr = d.ec ? Math.min(0.4, Number(d.ec) / (2 * c.maxEce)) : 0;
-  const litres = mm * Number(d.qty) * c.per * (Number(d.age_f) || 1) / (EFF[d.method] || .9) / (1 - lr); // age_f: young palms/trees need less
+  const litres = mm * Number(d.qty) * c.per * (Number(d.age_f) || 1) / (EFF[d.method] || .9) / (1 - lr) * (1 + (Number(d.extra_p) || 0) / 100); // age_f: young palms/trees need less; extra_p: farmer asked for more water
   const minutes = Math.min(180, litres / Number(d.flow_lpm));
   return { litres: Math.round(litres), minutes: Math.round(minutes * 10) / 10 };
 }
@@ -49,7 +49,7 @@ Deno.serve(async () => {
 
     // 1. today's plan for every paired valve that doesn't have one yet
     const { data: due, error } = await sb.from("devices")
-      .select("id,lat,lon,crop,qty,method,flow_lpm,ec,age_f,plan_day")
+      .select("id,lat,lon,crop,qty,method,flow_lpm,ec,age_f,extra_p,plan_day")
       .not("last_seen", "is", null)
       .or(`plan_day.is.null,plan_day.neq.${today}`);
     if (error) throw error;

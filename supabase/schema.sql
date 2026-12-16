@@ -1107,3 +1107,87 @@ create or replace function nada_dev_list(p_token uuid) returns json language sql
 -- 14. Exact start times: devices.start_min (0-59); nada_valves_dispatch compares minutes; nada-valves cron runs every minute;
 --     nada_dev_update takes start_min and re-arms today if the new time is still ahead; nada_dev_run allows 100 runs/day (applied live)
 -- 15. nada_dev_alert repeats the same alert after 3 min (20 s in demo mode) instead of 30 min (applied live)
+-- 16. Farmer's "+10% more water": extra share added on top of Nada's calculated amount (0-30%)
+alter table public.devices add column if not exists extra_p int not null default 0 check (extra_p between 0 and 30);
+alter table public.plots add column if not exists extra_p int not null default 0 check (extra_p between 0 and 30);
+
+CREATE OR REPLACE FUNCTION public.nada_dev_add(p_token uuid, p_cfg jsonb)
+ RETURNS json LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+declare pid uuid := nada_pid(p_token); d devices; code text; n int;
+begin
+  if pid is null then raise exception 'unknown player'; end if;
+  select count(*) into n from devices where owner=pid; if n>=10 then raise exception 'Up to 10 valves'; end if;
+  loop code := nada_code(); exit when not exists(select 1 from devices where pair_code=code); end loop;
+  insert into devices(owner,pair_code,pair_until,name,lat,lon,crop,qty,method,flow_lpm,usual_min,start_hour,ec,age_f,extra_p)
+  values(pid,code,now()+interval '24 hours',left(coalesce(p_cfg->>'name',''),40),(p_cfg->>'lat')::float8,(p_cfg->>'lon')::float8,
+    p_cfg->>'crop',(p_cfg->>'qty')::numeric,coalesce(p_cfg->>'method','drip'),(p_cfg->>'flow_lpm')::numeric,
+    nullif(p_cfg->>'usual_min','')::numeric,coalesce((p_cfg->>'start_hour')::int,5),nullif(p_cfg->>'ec','')::numeric,
+    least(1,greatest(0.1,coalesce(nullif(p_cfg->>'age_f','')::numeric,1))),
+    least(30,greatest(0,coalesce(nullif(p_cfg->>'extra_p','')::int,0))))
+  returning * into d;
+  return json_build_object('id',d.id,'pair_code',d.pair_code);
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.nada_dev_update(p_token uuid, p_id uuid, p_cfg jsonb)
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+declare pid uuid := nada_pid(p_token);
+begin
+  update devices set
+    name=coalesce(left(p_cfg->>'name',40),name), crop=coalesce(p_cfg->>'crop',crop), qty=coalesce((p_cfg->>'qty')::numeric,qty),
+    method=coalesce(p_cfg->>'method',method),
+    flow_lpm=case when flow_measured then flow_lpm else coalesce((p_cfg->>'flow_lpm')::numeric,flow_lpm) end,
+    usual_min=case when p_cfg ? 'usual_min' then nullif(p_cfg->>'usual_min','')::numeric else usual_min end,
+    start_hour=coalesce((p_cfg->>'start_hour')::int,start_hour),
+    start_min=case when p_cfg ? 'start_hour' then least(59,greatest(0,coalesce(nullif(p_cfg->>'start_min','')::int,0))) else start_min end,
+    auto_day=case when p_cfg ? 'start_hour' and (now() at time zone 'Asia/Dubai')::time < make_time((p_cfg->>'start_hour')::int, least(59,greatest(0,coalesce(nullif(p_cfg->>'start_min','')::int,0))),0) then null else auto_day end,
+    ec=case when p_cfg ? 'ec' then nullif(p_cfg->>'ec','')::numeric else ec end,
+    age_f=case when p_cfg ? 'age_f' then least(1,greatest(0.1,coalesce(nullif(p_cfg->>'age_f','')::numeric,1))) else age_f end,
+    extra_p=case when p_cfg ? 'extra_p' then least(30,greatest(0,coalesce(nullif(p_cfg->>'extra_p','')::int,0))) else extra_p end,
+    plan_day=null
+  where id=p_id and owner=pid;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.nada_save(p_token uuid, p_name text, p_lang text, p_hour integer, p_active boolean, p_plots jsonb)
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+declare fid uuid; p jsonb; i int := 0;
+begin
+  select id into fid from farmers where token = p_token;
+  if fid is null then raise exception 'Unknown registration'; end if;
+  if jsonb_array_length(coalesce(p_plots,'[]'::jsonb)) > 50 then raise exception 'Too many plots'; end if;
+  update farmers set name = coalesce(p_name, name), lang = coalesce(p_lang, lang), send_hour = coalesce(p_hour, send_hour), active = coalesce(p_active, active) where id = fid;
+  delete from plots where farmer_id = fid;
+  for p in select * from jsonb_array_elements(coalesce(p_plots,'[]'::jsonb)) loop
+    insert into plots(farmer_id, farm_name, plot_name, lat, lon, crop, qty, method, mode, flow, summer_min, save_p, sort, age_f, ec, extra_p)
+    values (fid, left(coalesce(p->>'farm',''),60), left(coalesce(p->>'plot',''),60), (p->>'lat')::float8, (p->>'lon')::float8,
+            p->>'crop', (p->>'qty')::numeric, p->>'method', coalesce(p->>'mode','flow'), nullif(p->>'flow','')::numeric,
+            nullif(p->>'summer_min','')::numeric, coalesce((p->>'save_p')::int,0), i,
+            least(1,greatest(0.1,coalesce(nullif(p->>'age_f','')::numeric,1))), least(60,greatest(0,nullif(p->>'ec','')::numeric)),
+            least(30,greatest(0,coalesce(nullif(p->>'extra_p','')::int,0))));
+    i := i + 1;
+  end loop;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.nada_dev_list(p_token uuid)
+ RETURNS json LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+  select coalesce(json_agg(x order by x.created_at),'[]'::json) from (
+    select d.id,d.created_at,d.name,d.crop,d.qty,d.method,d.flow_lpm,d.flow_measured,d.usual_min,d.start_hour,d.start_min,d.ec,d.mode,d.extra_p,
+      coalesce(d.skip_date=(now() at time zone 'Asia/Dubai')::date,false) as skip_today, d.cmd,d.cmd_min,d.state,d.last_seen,d.fw,d.demo,
+      case when d.state='open' and d.live_at>now()-interval '30 seconds' then d.live_l end live_l,
+      case when d.state='open' and d.live_at>now()-interval '30 seconds' then d.live_lpm end live_lpm,
+      case when d.plan_day=(now() at time zone 'Asia/Dubai')::date then d.plan_min end plan_min,
+      case when d.plan_day=(now() at time zone 'Asia/Dubai')::date then d.plan_l end plan_l,
+      case when d.plan_day=(now() at time zone 'Asia/Dubai')::date then d.plan_et0 end plan_et0,
+      case when d.plan_day=(now() at time zone 'Asia/Dubai')::date then d.plan_rain end plan_rain,
+      coalesce(d.auto_day=(now() at time zone 'Asia/Dubai')::date,false) as auto_done, d.auto_note,
+      case when d.last_seen is null then d.pair_code end pair_code,
+      (select coalesce(sum(saved_l),0) from device_runs r where r.device=d.id) saved_total,
+      (select coalesce(sum(litres),0) from device_runs r where r.device=d.id) used_total,
+      (select json_agg(json_build_object('at',r.created_at,'min',r.minutes,'l',r.litres,'saved',r.saved_l,'src',r.source) order by r.created_at desc)
+         from (select * from device_runs r2 where r2.device=d.id order by created_at desc limit 5) r) runs,
+      (select json_agg(json_build_object('id',a.id,'at',a.created_at,'kind',a.kind,'value',a.value) order by a.created_at desc)
+         from device_alerts a where a.device=d.id and not a.seen and a.created_at>now()-interval '2 days') alerts
+    from devices d where d.owner=nada_pid(p_token)) x $function$;

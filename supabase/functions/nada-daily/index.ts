@@ -35,11 +35,11 @@ async function et0For(points: { lat: number; lon: number }[]) {
 function plan(p: any, et: number) {
   if (p.mode === "time" && p.summer_min) {
     const r = Math.max(.15, Math.min(1.2, et / PEAK_ET));
-    return { min: Math.max(1, Math.round(p.summer_min * r * (1 - (p.save_p || 0) / 100))), litres: null as number | null };
+    return { min: Math.max(1, Math.round(p.summer_min * r * (1 - (p.save_p || 0) / 100) * (1 + (Number(p.extra_p) || 0) / 100))), litres: null as number | null };
   }
   const c = CROPS[p.crop] || CROPS.palm;
   const lr = p.ec ? Math.min(0.4, Number(p.ec) / (2 * c.maxEce)) : 0;
-  const need = et * c.kc * Number(p.qty) * c.per * (Number(p.age_f) || 1) / (EFF[p.method] || .9) / (1 - lr);
+  const need = et * c.kc * Number(p.qty) * c.per * (Number(p.age_f) || 1) / (EFF[p.method] || .9) / (1 - lr) * (1 + (Number(p.extra_p) || 0) / 100);
   const flow = Number(p.flow) || 10;
   return { min: Math.round(need / flow), litres: Math.round(need) };
 }
