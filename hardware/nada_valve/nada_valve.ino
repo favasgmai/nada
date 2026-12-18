@@ -58,7 +58,7 @@ const bool  HAS_FLOW_METER = true;
 const float PULSES_PER_LITRE = 450.0;   // YF-S201 = about 450
 const char* SUPA_URL = "https://axypqnmwwcwmalmrjzfu.supabase.co/rest/v1";
 const char* SUPA_KEY = "sb_publishable_EwitmgqNIAd0hPvciL8D1A_qbK9TgmA"; // public key, same as the app
-const char* FW = "esp32-3.1";
+const char* FW = "esp32-3.2";
 const uint32_t SYNC_MS = 5000UL;                // how often to ask Nada for commands
 const uint32_t OFFLINE_FALLBACK_MS = 2UL * 3600UL * 1000UL;
 const uint32_t MAX_RUN_MS = 180UL * 60UL * 1000UL;
@@ -67,7 +67,7 @@ const uint32_t MAX_RUN_MS = 180UL * 60UL * 1000UL;
 struct Config { bool ok = false; String mode = "auto"; int startHour = 5; bool skipToday = false; float flow = 10; bool flowKnown = false; bool demo = false; } cfg;
 struct Plan { String day; float minutes = 0, litres = 0; } lastPlan;       // last plan Nada sent (kept for the fallback)
 struct Run { bool on = false; String src = "manual"; uint32_t t0 = 0, ms = 0, p0 = 0; float targetL = 0;
-             uint32_t wT = 0, wP = 0, lowSince = 0, highSince = 0; bool lowSent = false, highSent = false; } run;   // w* = 30 s flow window
+             uint32_t wT = 0, wP = 0, lowSince = 0, highSince = 0; bool lowSent = false, highSent = false; uint32_t zeroSince = 0; } run;   // w* = 30 s flow window
 
 Preferences prefs;
 String devKey, lastAutoDay;
@@ -134,7 +134,7 @@ void startRun(float minutes, float litres, const String& src) {
   run.on = true; run.src = src; run.t0 = millis(); run.p0 = pulses;
   run.ms = min((uint32_t)(minutes * 60000.0f), MAX_RUN_MS);
   run.targetL = litres > 0 ? litres : minutes * cfg.flow;
-  run.wT = millis(); run.wP = pulses; run.lowSince = 0; run.lowSent = false; run.highSince = 0; run.highSent = false;
+  run.wT = millis(); run.wP = pulses; run.lowSince = 0; run.lowSent = false; run.highSince = 0; run.highSent = false; run.zeroSince = 0;
   valve(true);
   Serial.printf("OPEN %.1f min, %.0f L (%s)\n", minutes, run.targetL, src.c_str());
 }
@@ -235,10 +235,15 @@ void loop() {
     uint32_t el = millis() - run.t0;
     bool enough = HAS_FLOW_METER && runLitres() >= run.targetL;
     bool noWater = HAS_FLOW_METER && el > T(120000UL, 45000UL) && runLitres() < 0.5f; // nothing flowing after 2 min
-    bool burst = false;
+    bool burst = false, supplyLost = false;
     if (HAS_FLOW_METER && millis() - run.wT >= T(30000UL, 10000UL)) { // flow rate over the last 30 s (10 s in demo mode)
       float lpm = (pulses - run.wP) / PULSES_PER_LITRE / ((millis() - run.wT) / 60000.0f);
       run.wT = millis(); run.wP = pulses;
+      // supply stopped in the middle of a run (tap closed, pump off, tank empty): close and alert
+      if (el > T(60000UL, 15000UL) && runLitres() >= 0.5f) {
+        if (lpm < 0.2f) { if (!run.zeroSince) run.zeroSince = millis(); else if (millis() - run.zeroSince >= T(60000UL, 10000UL)) supplyLost = true; }
+        else run.zeroSince = 0;
+      }
       if (el > T(60000UL, 15000UL) && cfg.flowKnown && cfg.flow > 0) {
         if (lpm > 1.5f * cfg.flow) { burst = true; sendAlert("burst", lpm); }
         else if (lpm > 1.15f * cfg.flow) {                            // more than normal: water escaping from the line
@@ -251,8 +256,8 @@ void loop() {
         } else { run.lowSince = 0; run.highSince = 0; }
       }
     }
-    if (noWater) sendAlert("nowater", 0);
-    if (el >= run.ms || el >= MAX_RUN_MS || enough || noWater || burst) stopRun();
+    if (noWater || supplyLost) sendAlert("nowater", runLitres());
+    if (el >= run.ms || el >= MAX_RUN_MS || enough || noWater || supplyLost || burst) stopRun();
   } else if (HAS_FLOW_METER && millis() - leakT > T(600000UL, 60000UL)) { // valve closed: check every 10 min (1 min in demo mode)
     float l = (pulses - leakP) / PULSES_PER_LITRE;
     if (l > 1.0f) sendAlert("leak", l);
