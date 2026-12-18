@@ -58,7 +58,7 @@ const bool  HAS_FLOW_METER = true;
 const float PULSES_PER_LITRE = 450.0;   // YF-S201 = about 450
 const char* SUPA_URL = "https://axypqnmwwcwmalmrjzfu.supabase.co/rest/v1";
 const char* SUPA_KEY = "sb_publishable_EwitmgqNIAd0hPvciL8D1A_qbK9TgmA"; // public key, same as the app
-const char* FW = "esp32-3.0";
+const char* FW = "esp32-3.1";
 const uint32_t SYNC_MS = 5000UL;                // how often to ask Nada for commands
 const uint32_t OFFLINE_FALLBACK_MS = 2UL * 3600UL * 1000UL;
 const uint32_t MAX_RUN_MS = 180UL * 60UL * 1000UL;
@@ -74,13 +74,23 @@ String devKey, lastAutoDay;
 volatile uint32_t pulses = 0;
 uint32_t lastSync = 0, lastServerOk = 0, btnDown = 0, leakT = 0, leakP = 0;
 
-void IRAM_ATTR onPulse() { pulses++; }
+// Electrical noise (relay and valve switching, loose wires) can look like thousands of flow pulses.
+// A YF-S201 gives at most about 225 pulses a second (30 L/min), so pulses closer than 3 ms apart are noise,
+// and so is anything in the first 0.4 s after the valve switches.
+const uint32_t MIN_PULSE_US = 3000;
+volatile uint32_t lastPulseUs = 0, quietUntil = 0, noisePulses = 0;
+void IRAM_ATTR onPulse() {
+  uint32_t u = micros();
+  if ((int32_t)(millis() - quietUntil) < 0 || u - lastPulseUs < MIN_PULSE_US) { noisePulses++; return; }
+  lastPulseUs = u; pulses++;
+}
 
 int ledNow = -1;   // write the light only when it changes (the S3's colour LED flickers if rewritten all the time)
 void led(bool on) { if (ledNow != (int)on) { ledNow = on; digitalWrite(LED_PIN, on ? HIGH : LOW); } }
 // RELAY_ON LOW: the pin pulls IN to GND for "on" and lets go ("open drain") for "off", so the relay board's own
 // 5 V pull-up switches it fully off (a 3.3 V "high" is not enough to switch off many 5 V relay boards).
 void valve(bool open) {
+  quietUntil = millis() + 400;   // ignore the switching spike
   if (RELAY_ON == LOW) digitalWrite(RELAY_PIN, open ? LOW : HIGH);
   else digitalWrite(RELAY_PIN, open ? HIGH : LOW);
   led(open);
@@ -141,7 +151,7 @@ void stopRun() {
   if (!run.on) return;
   valve(false); run.on = false; leakT = millis(); leakP = pulses;
   float mins = (millis() - run.t0) / 60000.0f, litres = runLitres();
-  Serial.printf("CLOSED after %.1f min, %.2f L (%lu pulses)\n", mins, litres, (unsigned long)(pulses - run.p0));
+  Serial.printf("CLOSED after %.1f min, %.2f L (%lu pulses, %lu noise pulses ignored)\n", mins, litres, (unsigned long)(pulses - run.p0), (unsigned long)noisePulses);
   JsonDocument b;
   b["p_minutes"] = round(mins * 10) / 10.0; b["p_litres"] = round(litres * 100) / 100.0;
   b["p_planned_l"] = round(run.targetL); b["p_source"] = run.src;
