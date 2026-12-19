@@ -34,4 +34,4 @@ For 1-inch lines the ½-inch YF-S201 flow meter is replaced with a 1-inch pulse 
 
 - **Farm owner:** buys one box per zone, about AED 182 in parts. On the farm we followed (90 minutes a day, basins full after 15), the water saved is worth far more than the box.
 - **Farm worker:** uses the app in Arabic or English; nothing to calculate.
-- **Installer:** any local irrigation technician can fit the box on an existing valve in under an hour.
+- **Installer:** any local irrigation technician can fit the box on an existing valve. No new pipes are needed.
