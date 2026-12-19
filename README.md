@@ -43,7 +43,7 @@ The app also has a **Waste** tab: how to dispose of palm fronds and farm waste i
 
 ## Proof it works
 
-Tested on 18 December with the live server, filmed uncut in the demo video ([details](docs/PROOF.md)):
+Tested on 15 December (home tap and a 15 m drip line: 3.0 L delivered against a 3 L plan, automatic start at 5:20 PM, no-water alert) and again on 18 December with the live server, filmed uncut in the demo video ([details](docs/PROOF.md)):
 
 | Test | Result |
 |---|---|

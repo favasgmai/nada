@@ -1,6 +1,17 @@
 # Proof: real tests and real users
 
-## Hardware tests, 18 December 2026
+## First hardware test, 15 December 2026 (Milestone 3)
+
+Home tap and a 15 m drip line, controlled from the live app.
+
+| Test | Result |
+|---|---|
+| Water on and off from the phone, live litres in the app | Pass |
+| Stops by itself at the plan | **3.0 L delivered against a 3 L plan.** Pass |
+| Automatic start at an exact time (5:20 PM), nobody touching the phone | Pass |
+| No water (tap closed) | Nada saw 0 L, closed the valve and sent a phone notification. Pass |
+
+## Second hardware test, 18 December 2026
 
 One Nada box (ESP32-S3, firmware esp32-3.2, 12 V normally-closed valve, YF-S201 flow meter) on a real water line, controlled by the live Nada server and app. Times are from the server log (UAE time). Each test is filmed uncut in the demo video.
 
@@ -21,8 +32,8 @@ One Nada box (ESP32-S3, firmware esp32-3.2, 12 V normally-closed valve, YF-S201 
 
 | Who | Where | What they did | What they said |
 |---|---|---|---|
-| Worker on a Liwa date farm | Liwa | Sent videos of how the farm waters today; was shown Nada | It would be very useful, and if it is low-cost the owner would surely install it |
-| Ranch holder | Dhaharat Al Teeb, 5,600 m² of lawns | Tried the Nada app | "Very easy and useful." |
+| Worker on a Liwa date farm | Liwa | Owners don't allow visitors, so he sent videos and explained by phone: 45 minutes, twice a day. We showed him the app and valve | It would be very useful, and if it is low-cost the owner would surely install it |
+| Ranch holder | Dhaharat Al Teeb, 5,600 m² of lawns | Tried the Nada app. They water with no fixed time or amount | "Very easy and useful." |
 
 What we changed after Milestone 3:
 
