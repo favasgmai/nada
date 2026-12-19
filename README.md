@@ -4,6 +4,7 @@
 
 Nada is a free Arabic and English app with a low-cost valve box. Every day it calculates how much water each zone of a farm needs, opens the farm's own valve, counts the litres with a flow meter, and closes it when the plan is delivered.
 
+- **Watch the demo (8 min, uncut hardware tests):** https://youtu.be/6bGvfH1Q7qg
 - **Try the app:** https://favasgmai.github.io/nada/app/ (works on any phone; install it from the browser menu)
 - **No hardware?** `app/valve-sim.html` is a virtual valve that runs the same logic.
 - **Proof:** [docs/PROOF.md](docs/PROOF.md) (hardware tests and real users)
