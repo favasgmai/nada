@@ -1,4 +1,4 @@
-# What one Nadha valve costs
+# What one Nada valve costs
 
 Prices are single-unit retail prices on Amazon.ae, checked on 19 December 2026, VAT included, delivery not included. Buying in bulk or from local wholesalers would lower them.
 
@@ -6,7 +6,7 @@ Prices are single-unit retail prices on Amazon.ae, checked on 19 December 2026, 
 
 | Part | What it does | Amazon.ae listing | AED |
 |---|---|---|---|
-| ESP32-S3 development board | Wi-Fi controller, talks to the Nadha server | WANGCL ESP32-S3-DevKitC-1 | 39.90 |
+| ESP32-S3 development board | Wi-Fi controller, talks to the Nada server | WANGCL ESP32-S3-DevKitC-1 | 39.90 |
 | 1-channel 5 V relay module | Switches the valve | 5 V relay module, 1 channel | 14.50 |
 | 12 V solenoid valve, ½ inch, normally closed | Opens and closes the water | Brass electric solenoid valve ½" DC 12 V NC | 42.06 |
 | YF-S201 flow meter, ½ inch, 1–30 L/min | Counts the litres | Besomi Electronics YF-S201 | 19.25 |
@@ -20,13 +20,13 @@ The app and the server are free to run at this size (Supabase free tier, free we
 
 ## Big farms: one 24 V, 1-inch valve per zone
 
-Big farms already use 1-inch irrigation valves. Nadha switches them with the same relay, one box per zone:
+Big farms already use 1-inch irrigation valves. Nada switches them with the same relay, one box per zone:
 
 | Part | AED |
 |---|---|
 | Hunter 1-inch 24 V AC irrigation valve (Amazon.ae) | 72 to 87 |
 | Rain Bird 100-HV 1-inch 24 V irrigation valve (Amazon.ae) | 98 to 120 |
-| Nadha controller box without the ½-inch valve (board, relay, flow meter, power, box, small parts) | about 140 |
+| Nada controller box without the ½-inch valve (board, relay, flow meter, power, box, small parts) | about 140 |
 
 For 1-inch lines the ½-inch YF-S201 flow meter is replaced with a 1-inch pulse flow meter; the firmware only needs its pulses-per-litre number. A 24 V AC transformer replaces the 12 V adapter. These parts are not priced here yet.
 
