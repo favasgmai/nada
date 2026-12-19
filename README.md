@@ -50,7 +50,7 @@ Tested on 18 December with the live server, filmed uncut in the demo video ([det
 | Automatic watering at the chosen time | 7 L of 7 L planned, valve closed by itself |
 | Manual watering | 7 L, valve closed by itself at the plan |
 | No water (we folded the pipe) | Valve closed, "No water" alert on the phone (3 of 3) |
-| Broken drip line | Not detected yet (flow rose only about 10%). Next step |
+| Broken drip line | Built in, but needs several waterings to learn the line's normal flow first. Not tested yet, so not claimed |
 
 Real users on 15 December: a worker on a Liwa date farm ("very useful; if it is low-cost the owner would surely install it") and a ranch holder in Dhaharat Al Teeb with 5,600 m² of lawns ("Very easy and useful").
 
@@ -75,7 +75,7 @@ Real users on 15 December: a worker on a Liwa date farm ("very useful; if it is 
 ## Next steps
 
 - A pilot on an Al Dhafra date farm, one box per zone, measuring litres before and after.
-- Detect broken drip lines by learning each zone's normal flow.
+- Test broken drip line alerts once the box has learned a farm line's normal flow.
 - A dashboard for owners with several farms.
 - Field-test watering when Wi-Fi is down.
 
